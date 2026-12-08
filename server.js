@@ -11,11 +11,12 @@ const DEF={
  elec:{name:'건축HUB 건물에너지(전기)',svc:'BldEngyHubService',op:E.ENERGY_ELEC_OP,tp:'_type',energy:1},
  gas:{name:'건축HUB 건물에너지(가스)',svc:'BldEngyHubService',op:E.ENERGY_GAS_OP,tp:'_type',energy:1}};
 const clean=s=>String(s||'').split(E.DATA_GO_KR_KEY||'\0').join('***').slice(0,200);
+async function raw(u){let r,t;for(let i=0;i<3;i++){r=await fetch(u,{signal:AbortSignal.timeout(12000)});t=await r.text();if(t.trim())break;await new Promise(f=>setTimeout(f,700*(i+1)))}return{r,t}}
 async function hub(d,p){
  if(!E.DATA_GO_KR_KEY)return{status:'nokey',msg:'DATA_GO_KR_KEY 미설정',rows:[]};
  if(!d.op)return{status:'noop',msg:'오퍼레이션명 미설정 — 공공데이터포털 활용가이드에서 확인 후 .env에 입력',rows:[]};
  const q=new URLSearchParams({serviceKey:E.DATA_GO_KR_KEY,...p,[d.tp]:'json',numOfRows:'100',pageNo:'1'});
- try{const r=await fetch(HUB+d.svc+'/'+d.op+'?'+q,{signal:AbortSignal.timeout(12000)}),t=await r.text();let j;
+ try{const{r,t}=await raw(HUB+d.svc+'/'+d.op+'?'+q);let j;
   try{j=JSON.parse(t)}catch{const m=t.match(/<(?:returnAuthMsg|errMsg|resultMsg)>([^<]*)/);return{status:'error',msg:clean('HTTP '+r.status+' '+(m?m[1]:'JSON이 아닌 응답: '+t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,150))),rows:[]}}
   const x=j.response||j,h=x.header||x.cmmMsgHeader||{};
   if(h.resultCode&&h.resultCode!=='00')return{status:'error',msg:clean(h.resultCode+' '+(h.resultMsg||'')),rows:[]};

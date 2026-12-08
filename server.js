@@ -40,7 +40,10 @@ async function lookup(q,res){
   if(d.energy){const rs=await Promise.all(yms.map(ym=>hub(d,{...base,useYm:ym}).then(r=>({...r,ym}))));const ok=rs.filter(r=>r.rows.length);
    R[id]={status:ok.length?'ok':rs[0].status=='error'||rs[0].status=='nokey'||rs[0].status=='noop'?rs[0].status:'empty',msg:ok.length?'':rs[0].msg,rows:ok.map(r=>({useYm:r.ym,items:r.rows}))}}
   else R[id]=await hub(d,id=='inspect'?{sigunguCd:c.sigunguCd,bjdongCd:c.bjdongCd,bun:c.bun,ji:c.ji}:base)}));
- for(const id in DEF)S.push({id,name:DEF[id].name,status:R[id].status,msg:R[id].msg,count:R[id].rows.length,verified:!!DEF[id].verified});
+ let derived=false;
+ if(!DEF.repair.op){derived=true;const rr=R.permit.rows.filter(r=>JSON.stringify(r).includes('대수선'));
+  R.repair={status:R.permit.status=='ok'?(rr.length?'ok':'empty'):R.permit.status,msg:R.permit.status=='ok'&&!rr.length?'인허가 기본개요 응답에 대수선 허가 기록 없음 (등재 누락 가능, 이력 없음을 의미하지 않음)':R.permit.status=='ok'?'':R.permit.msg,rows:rr}}
+ for(const id in DEF)S.push({id,name:id=='repair'&&derived?'건축HUB 건축인허가(대수선) — 기본개요 응답에서 추출':DEF[id].name,status:R[id].status,msg:R[id].msg,count:R[id].rows.length,verified:!!DEF[id].verified});
  const t=R.ledger.rows[0],n=v=>v===undefined||v===''||v===null?null:Number(v);
  const unified={address:k.addr,coord:{x:k.x,y:k.y},codes:c,
   building:t?{name:t.bldNm||null,addr:t.platPlc||t.newPlatPlc||null,year:t.useAprDay?+String(t.useAprDay).slice(0,4)||null:null,use:t.mainPurpsCdNm||null,struct:t.strctCdNm||null,floors:n(t.grndFlrCnt),underFloors:n(t.ugrndFlrCnt),area:n(t.totArea),elevators:t.rideUseElvtCnt==null&&t.emgenUseElvtCnt==null?null:(n(t.rideUseElvtCnt)||0)+(n(t.emgenUseElvtCnt)||0),candidates:R.ledger.rows.length}:null,
